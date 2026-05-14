@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexPay | Employee Management</title>
+    <style>
+        :root {
+            --indigo: #4f46e5;
+            --dark: #1e293b;
+            --light: #f8fafc;
+            --border: #e2e8f0;
+            --success: #22c55e;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--light);
+            margin: 0;
+            color: var(--dark);
+        }
+
+        .hidden { display: none !important; }
+
+        .top-nav {
+            background: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-links button {
+            background: none;
+            border: none;
+            padding: 8px 16px;
+            cursor: pointer;
+            color: var(--dark);
+            font-weight: 500;
+        }
+
+        .nav-links button:hover { color: var(--indigo); }
+
+        .main-content { padding: 2rem; max-width: 1000px; margin: 0 auto; }
+
+        .card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid var(--border); }
+        th { background-color: #f1f5f9; font-weight: 600; }
+
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        #profile-img-preview {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--indigo);
+            background: #e2e8f0;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+        .action-btn {
+            background: var(--indigo);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .stat-card {
+            padding: 1.5rem;
+            background: white;
+            border-radius: 10px;
+            border-left: 4px solid var(--indigo);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .stat-card.success { border-left-color: var(--success); }
+
+        .login-screen {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Auth Section -->
+    <div id="auth-section" class="login-screen">
+        <div id="login-card" class="card" style="width: 350px;">
+            <h2 style="text-align: center; color: var(--indigo);">NexPay Login</h2>
+            <input type="text" id="user" placeholder="Username">
+            <input type="password" id="pass" placeholder="Password">
+            <button class="action-btn" style="width: 100%;" onclick="login()">Sign In</button>
+            <p style="text-align:center; font-size:14px; margin-top:15px;">
+                New Hire? <a href="#" onclick="toggleAuth(true)" style="color:var(--indigo)">Register here</a>
+            </p>
+        </div>
+
+        <div id="register-card" class="card hidden" style="width: 350px;">
+            <h2 style="text-align: center; color: var(--indigo);">Registration</h2>
+            <input type="text" id="reg-user" placeholder="Username">
+            <input type="text" id="reg-fullname" placeholder="Full Name">
+            <input type="email" id="reg-email" placeholder="Gmail Address">
+            <input type="password" id="reg-pass" placeholder="Password">
+            <button class="action-btn" style="width: 100%;" onclick="register()">Submit for Approval</button>
+            <p style="text-align:center; font-size:14px; margin-top:15px;">
+                <a href="#" onclick="toggleAuth(false)" style="color:var(--indigo)">Back to Login</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Portal Section -->
+    <div id="portal-section" class="hidden">
+        <nav class="top-nav">
+            <div style="font-weight: bold; color: var(--indigo);">NexPay</div>
+            <div class="nav-links" id="dynamic-nav"></div>
+            <button onclick="location.reload()" class="action-btn" style="background:none; color:var(--dark); border:1px solid var(--border);">Logout</button>
+        </nav>
+
+        <div class="main-content">
+            <h1 id="welcome-msg">Portal</h1>
+
+            <!-- ADMIN: APPROVALS -->
+            <div id="admin-approvals" class="view hidden">
+                <div class="card">
+                    <h3>Pending Employee Approvals</h3>
+                    <table>
+                        <thead>
+                            <tr><th>Name</th><th>Email</th><th>Action</th></tr>
+                        </thead>
+                        <tbody id="approval-list"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ADMIN: PAYROLL & DIRECTORY -->
+            <div id="admin-payroll" class="view hidden">
+                <div class="card">
+                    <h3>Admin Payroll Input</h3>
+                    <input type="text" id="calc-name" placeholder="Employee Name or Username">
+                    <input type="number" id="calc-hours" placeholder="Hours Worked">
+                    <input type="number" id="calc-rate" placeholder="Hourly Rate">
+                    <button class="action-btn" onclick="adminCalculate()">Update Employee Dashboard</button>
+                </div>
+                <div class="card">
+                    <h3>Active Directory</h3>
+                    <table>
+                        <thead>
+                            <tr><th>Username</th><th>Name</th><th>Hours</th><th>Net Pay</th></tr>
+                        </thead>
+                        <tbody id="active-list-admin"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- EMPLOYEE: HOME -->
+            <div id="employee-home" class="view hidden">
+                <div class="stats-grid">
+                    <div class="stat-card success">
+                        <small style="color: #64748b;">Last Calculated Net Pay</small>
+                        <h2 id="dash-net-pay">₱0.00</h2>
+                    </div>
+                    <div class="stat-card">
+                        <small style="color: #64748b;">Total Hours Worked</small>
+                        <h2 id="dash-hours">0 hrs</h2>
+                    </div>
+                    <div class="stat-card">
+                        <small style="color: #64748b;">Status</small>
+                        <h2 style="color: var(--success);">Active</h2>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SHARED: PROFILE -->
+            <div id="employee-profile" class="view hidden">
+                <div class="card">
+                    <div class="profile-header">
+                        <img id="profile-img-preview" src="https://via.placeholder.com/100" alt="Profile">
+                        <div>
+                            <h3 id="profile-display-name" style="margin:0;">User Name</h3>
+                            <p id="profile-display-email" style="margin:0; color: #64748b;"></p>
+                        </div>
+                    </div>
+                    <label>Bio</label>
+                    <textarea id="bio-input" rows="3"></textarea>
+                    <label>Upload Profile Picture</label>
+                    <input type="file" id="img-upload" accept="image/*" onchange="previewFile()">
+                    <label>Phone Number</label>
+                    <input type="text" id="phone-input">
+                    <button class="action-btn" onclick="saveProfile()">Update Profile</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // File-based Storage Logic (LocalStorage)
+        const storageKey = 'nexpay_db';
+        const defaultData = {
+            "sei": { name: "Sei Admin", email: "sei@nexpay.com", phone: "0917-123-4567", bio: "System Admin", role: "admin", net: 0, hours: 0, photo: "" },
+            "juan": { name: "Juan Dela Cruz", email: "juan@gmail.com", phone: "0918-999-8888", bio: "Software Engineer", role: "employee", net: 0, hours: 0, photo: "" }
+        };
+
+        let appData = JSON.parse(localStorage.getItem(storageKey)) || defaultData;
+        let pendingApprovals = JSON.parse(localStorage.getItem('nexpay_pending')) || [];
+        let currentUser = null;
+
+        function saveData() {
+            localStorage.setItem(storageKey, JSON.stringify(appData));
+            localStorage.setItem('nexpay_pending', JSON.stringify(pendingApprovals));
+        }
+
+        function toggleAuth(isReg) {
+            document.getElementById('login-card').classList.toggle('hidden', isReg);
+            document.getElementById('register-card').classList.toggle('hidden', !isReg);
+        }
+
+        function register() {
+            const u = document.getElementById('reg-user').value.toLowerCase().trim();
+            const n = document.getElementById('reg-fullname').value.trim();
+            const e = document.getElementById('reg-email').value.trim();
+            if(u && n && e) {
+                pendingApprovals.push({ u, n, e });
+                saveData();
+                alert("Submitted! Wait for Admin approval.");
+                toggleAuth(false);
+            }
+        }
+
+        function approveEmployee(index) {
+            const emp = pendingApprovals.splice(index, 1)[0];
+            appData[emp.u] = { name: emp.n, email: emp.e, phone: "", bio: "New Hire", role: "employee", net: 0, hours: 0, photo: "" };
+            saveData();
+            updateApprovalTable();
+            updateAdminDirectory();
+            alert("Employee Approved!");
+        }
+
+        function login() {
+            const u = document.getElementById('user').value.toLowerCase().trim();
+            if (appData[u]) {
+                currentUser = u;
+                document.getElementById('auth-section').classList.add('hidden');
+                document.getElementById('portal-section').classList.remove('hidden');
+                setupPortal();
+            } else { alert("User not found."); }
+        }
+
+        function setupPortal() {
+            const user = appData[currentUser];
+            document.getElementById('welcome-msg').innerText = `Welcome, ${user.name}`;
+            document.getElementById('dash-net-pay').innerText = `₱${user.net.toLocaleString()}`;
+            document.getElementById('dash-hours').innerText = `${user.hours} hrs`;
+            document.getElementById('profile-display-name').innerText = user.name;
+            document.getElementById('profile-display-email').innerText = user.email;
+            document.getElementById('phone-input').value = user.phone;
+            document.getElementById('bio-input').value = user.bio;
+            if(user.photo) document.getElementById('profile-img-preview').src = user.photo;
+
+            const nav = document.getElementById('dynamic-nav');
+            if (user.role === 'admin') {
+                nav.innerHTML = `<button onclick="showView('admin-approvals')">Approvals</button>
+                                 <button onclick="showView('admin-payroll')">Payroll & Directory</button>
+                                 <button onclick="showView('employee-profile')">My Profile</button>`;
+                updateAdminDirectory();
+                updateApprovalTable();
+                showView('admin-approvals');
+            } else {
+                nav.innerHTML = `<button onclick="showView('employee-home')">Home</button>
+                                 <button onclick="showView('employee-profile')">Profile</button>`;
+                showView('employee-home');
+            }
+        }
+
+        function adminCalculate() {
+            const input = document.getElementById('calc-name').value.toLowerCase().trim();
+            const h = parseFloat(document.getElementById('calc-hours').value);
+            const r = parseFloat(document.getElementById('calc-rate').value);
+            
+            let targetKey = appData[input] ? input : Object.keys(appData).find(k => appData[k].name.toLowerCase() === input);
+            
+            if (targetKey && appData[targetKey]) {
+                const net = (h * r) * 0.9;
+                appData[targetKey].net = net;
+                appData[targetKey].hours = h;
+                saveData(); // Save to "file"
+                updateAdminDirectory();
+                alert(`Updated ${appData[targetKey].name}: Net Pay ₱${net.toFixed(2)}`);
+            } else { alert("Employee not found."); }
+        }
+
+        function updateAdminDirectory() {
+            const list = document.getElementById('active-list-admin');
+            list.innerHTML = Object.keys(appData).map(k => `
+                <tr><td>${k}</td><td>${appData[k].name}</td><td>${appData[k].hours}</td><td>₱${appData[k].net.toLocaleString()}</td></tr>
+            `).join('');
+        }
+
+        function updateApprovalTable() {
+            const list = document.getElementById('approval-list');
+            list.innerHTML = pendingApprovals.map((emp, i) => `
+                <tr><td>${emp.n}</td><td>${emp.e}</td>
+                <td><button class="action-btn" style="background:var(--success); padding:5px 10px;" onclick="approveEmployee(${i})">Approve</button></td></tr>
+            `).join('');
+        }
+
+        function previewFile() {
+            const file = document.getElementById('img-upload').files[0];
+            const reader = new FileReader();
+            reader.onloadend = () => { 
+                document.getElementById('profile-img-preview').src = reader.result; 
+                appData[currentUser].photo = reader.result;
+                saveData();
+            }
+            if (file) reader.readAsDataURL(file);
+        }
+
+        function saveProfile() {
+            appData[currentUser].bio = document.getElementById('bio-input').value;
+            appData[currentUser].phone = document.getElementById('phone-input').value;
+            saveData();
+            alert("Profile Saved!");
+        }
+
+        function showView(id) {
+            document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
